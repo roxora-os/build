@@ -108,9 +108,11 @@ differ.
 ## 4. Build in CI
 
 Open a pull request with the changes. The [Build](../.github/workflows/build.yml)
-workflow runs for changes to `boards.conf`, `userpatches/` and `verify/`, and
-builds and verifies every line of `boards.conf`. It can also be started by
-hand from the Actions tab. Images, verify output and Armbian's build logs are
+workflow builds and verifies the lines of `boards.conf` the pull request
+adds or changes, and every line when it also changes a shared file (see
+[architecture.md](architecture.md#pull-request-builds)). It can also be
+started by hand from the Actions tab, for every line or the ones its `only`
+filter matches. Images, verify output and Armbian's build logs are
 uploaded as workflow artifacts.
 
 A local build needs root (Armbian's build uses sudo) or Docker:
