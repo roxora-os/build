@@ -756,6 +756,34 @@ be older than an updated U-Boot package. A question from dpkg about a
 configuration file fails it. The images have not booted, so it says
 nothing about services of a running system.
 
+### Pull request builds
+
+A release, and the Build workflow started by hand (with its `only`
+filter), build every line of `boards.conf`. A pull request builds only the
+images its changes can affect: the Build workflow runs on every pull
+request, and
+[`select_images.py`](../.github/scripts/select_images.py) looks at the
+files changed since the pull request's base (`git diff base...HEAD`):
+
+- documentation (`docs/`, any `*.md`, `LICENSE`, `.gitignore`,
+  `.editorconfig`) builds nothing;
+- a board's file in `userpatches/config/boards/` builds that board's lines;
+- a file in `userpatches/roxora/uefi/` builds the UEFI images (the boards
+  whose board file sources `roxora/uefi/board.inc`);
+- `boards.conf` builds the lines that were added or changed. A line that
+  was removed or moved, or a comment between the lines, builds nothing.
+  A change to the comment block at the top, which says what the columns
+  mean, builds every line, and so does a new `SOC` for a board (the
+  verify script reads it from the board's first line);
+- anything else (the extension, `packages/`, `verify/`, `build.sh`,
+  `releases.conf`, workflows, scripts, `armbian.ref`, and any file not
+  named here) builds every line.
+
+The matrix job's log lists each changed file with what it selects. When
+nothing is selected the image job is skipped and the workflow succeeds.
+The rules are tested by `test_select_images.py`, which the Lint workflow
+runs.
+
 ## What Roxora does not do
 
 - No kernel or U-Boot patches of its own. Hardware support is whatever
