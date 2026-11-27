@@ -1,5 +1,6 @@
 # Builds and verifies every image in boards.conf. Called by build.yml and
-# release.yml.
+# release.yml. A pull request builds only the images its changes can affect
+# (changed_since; docs/architecture.md, "Pull request builds").
 name: Images
 
 on:
@@ -17,6 +18,10 @@ on:
         description: Build only the lines of boards.conf whose "board branch release flavor" matches this extended regular expression (empty for all)
         type: string
         default: ""
+      changed_since:
+        description: A pull request's base commit. Build only the lines the changes since it can affect (.github/scripts/select_images.py); empty to build every line
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -30,17 +35,32 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          # A pull request needs its base commit for the diff.
+          fetch-depth: ${{ inputs.changed_since == '' && 1 || 0 }}
+      - id: select
+        name: Images the changes can affect
+        if: ${{ inputs.changed_since != '' }}
+        env:
+          BASE: ${{ inputs.changed_since }}
+        run: python3 .github/scripts/select_images.py --base "${BASE}" --github-output "$GITHUB_OUTPUT"
       - id: boards
         name: Read boards.conf
         env:
-          ONLY: ${{ inputs.only }}
+          ONLY: ${{ steps.select.outcome == 'success' && steps.select.outputs.only || inputs.only }}
+          COUNT: ${{ steps.select.outputs.count }}
         run: |
+          if [[ "${COUNT}" == 0 ]]; then
+            echo "include=[]" >> "$GITHUB_OUTPUT"
+            echo "No images to build for these changes"
+            exit 0
+          fi
           include="$(awk -v only="${ONLY}" '!/^[[:space:]]*(#|$)/ && (only == "" || ($1 " " $2 " " $3 " " $4) ~ only) { printf "%s{\"board\":\"%s\",\"branch\":\"%s\",\"release\":\"%s\",\"flavor\":\"%s\",\"suffix\":\"%s\"}", (n++ ? "," : ""), $1, $2, $3, $4, ($4 == "cli" ? "" : "-" $4) }' boards.conf)"
           echo "include=[${include}]" >> "$GITHUB_OUTPUT"
           echo "[${include}]"
 
   image:
     needs: matrix
+    if: ${{ needs.matrix.outputs.include != '[]' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 300
     strategy:
