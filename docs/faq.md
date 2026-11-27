@@ -283,3 +283,4 @@ Then restart Firefox.
 
 No. Roxora is based on Ubuntu and Armbian. It is not affiliated with or
 endorsed by Canonical, the Armbian project or Rockchip.
+
