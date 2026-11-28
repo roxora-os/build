@@ -54,17 +54,26 @@ if you use it.
 ### Desktop images come in parts
 
 GitHub takes no release file of 2 GiB or more, and a desktop image is
-larger. It is published in parts instead: `<file>.img.xz.part1`,
-`<file>.img.xz.part2` (each up to 1900 MiB), with one `<file>.img.xz.sha256`
-for the joined file. Roxora Imager 0.1.5 and later downloads the parts,
-joins and checks them itself. By hand, download every part and the `.sha256`
-file into one directory and join them in order:
+larger. It is published in parts instead: `<file>.img.xz.001`,
+`<file>.img.xz.002` (each up to 1900 MiB), with one `<file>.img.xz.sha256`
+for the joined file. Releases up to 2026.11.6 name the parts
+`<file>.img.xz.part1`, `<file>.img.xz.part2`. Roxora Imager 0.1.5 and later
+downloads the parts, joins and checks them itself. By hand, download every
+part and the `.sha256` file into one directory and join them in order:
 
-    cat roxora-<board>-<release>-edge-gnome-<version>.img.xz.part* > roxora-<board>-<release>-edge-gnome-<version>.img.xz
+    cat roxora-<board>-<release>-edge-gnome-<version>.img.xz.0* > roxora-<board>-<release>-edge-gnome-<version>.img.xz
 
-On Windows, in the Command Prompt:
+For a release up to 2026.11.6, `.part*` in place of `.0*`.
 
-    copy /b <file>.img.xz.part1 + <file>.img.xz.part2 <file>.img.xz
+On Windows, in the Command Prompt (`.part1` and `.part2` for a release up
+to 2026.11.6):
+
+    copy /b <file>.img.xz.001 + <file>.img.xz.002 <file>.img.xz
+
+Or, for a release after 2026.11.6, open `<file>.img.xz.001` with 7-Zip: it
+reads all the parts and extracts the `.img`, which card writers take as it
+is. That skips the check of the joined `.img.xz` below; 7-Zip checks the
+data against the checksums inside the `.xz` file instead.
 
 Then check the joined file as below; the parts can be deleted once it says
 `OK`. The joined `.img.xz` is what step 3 writes. The Download page and
