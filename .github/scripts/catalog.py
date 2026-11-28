@@ -9,7 +9,7 @@
     catalog.py notes --catalog roxora-catalog.json
 
 "split" cuts every <name>.img.xz in DIR that is larger than the part size
-into <name>.img.xz.part1, .part2, ... of that size (the last one smaller) and
+into <name>.img.xz.001, .002, ... of that size (the last one smaller) and
 removes the whole file: GitHub takes no release file of 2 GiB or more. The
 parts joined in order are the file, which "split" checks against
 <name>.img.xz.sha256 before it removes anything.
@@ -41,9 +41,18 @@ TAG_RE = re.compile(r"^v(\d{4}\.\d{2}\.\d+(-beta\.\d+)?)$")
 # images are published in parts of this size, 1900 MiB: under the limit with
 # room to spare, and a whole number of MiB.
 PART_SIZE = 1900 * 1024 * 1024
-# <file>.part1 to <file>.part9, so that "cat <file>.part*" joins them in
-# order; ten parts would sort part10 before part2.
+# Parts are <file>.001, <file>.002, ...: "cat <file>.0*" joins them in
+# order, and 7-Zip opens <file>.001 as the whole file. Releases up to
+# 2026.11.6 named them <file>.part1, <file>.part2, ... At most nine, the
+# number Roxora Imager takes.
 MAX_PARTS = 9
+# Old and new part names: the parts' own names come from the catalog.
+OLD_PART_RE = re.compile(r"\.part[1-9]$")
+
+
+def part_name(img_name, n):
+    """The name of part n (from 1) of the image file img_name."""
+    return f"{img_name}.{n:03d}"
 # Image flavors (FLAVOR column of boards.conf) and what the notes call them.
 FLAVORS = {"cli": "command line", "gnome-minimal": "minimal GNOME desktop", "gnome": "GNOME desktop"}
 
@@ -88,11 +97,14 @@ def image_parts(img):
     """The parts of a split image that are in its directory, in order."""
     found = []
     for n in range(1, MAX_PARTS + 1):
-        part = img.with_name(f"{img.name}.part{n}")
+        part = img.with_name(part_name(img.name, n))
         if not part.is_file():
             break
         found.append(part)
-    extra = sorted(p.name for p in img.parent.glob(f"{img.name}.part*") if p not in found)
+    # Anything else that looks like a part: a gap, a part past the limit,
+    # or one with the old name.
+    extra = sorted(p.name for p in img.parent.glob(f"{img.name}.*")
+                   if p not in found and (p.name[len(img.name) + 1:].isdigit() or OLD_PART_RE.search(p.name)))
     if extra:
         sys.exit(f"{img.name}: unexpected part files {', '.join(extra)}")
     return found
@@ -125,7 +137,7 @@ def split(args):
         parts = []
         with open(img, "rb") as src:
             for n in range(1, count + 1):
-                part = img.with_name(f"{img.name}.part{n}")
+                part = img.with_name(part_name(img.name, n))
                 left = min(size, total - (n - 1) * size)
                 with open(part, "wb") as dst:
                     while left:
@@ -293,17 +305,24 @@ def notes(args):
     out.append("")
     split_images = [i for i in c["images"] if i.get("parts")]
     if split_images:
+        # The names the catalog gives: <file>.001, ... or, in releases up
+        # to 2026.11.6 (whose notes "mark" writes again), <file>.part1, ...
+        old = any(OLD_PART_RE.search(p["file"]) for i in split_images for p in i["parts"])
+        first, second, glob = (".part1", ".part2", ".part*") if old else (".001", ".002", ".0*")
         out.append("Images in parts: GitHub takes no release file of 2 GiB or more, so the larger images "
-                   "are attached as `<file>.part1`, `<file>.part2`, ... Roxora Imager 0.1.5 and later downloads "
+                   f"are attached as `<file>{first}`, `<file>{second}`, ... Roxora Imager 0.1.5 and later downloads "
                    "and joins them itself. By hand, download every part of the image and its `.sha256` file into one "
                    "directory, then join and check them:")
         out.append("")
-        out.append("    cat <file>.part* > <file>")
+        out.append(f"    cat <file>{glob} > <file>")
         out.append("    sha256sum -c <file>.sha256")
         out.append("")
         example = split_images[0]["file"]
-        out.append(f"For example `cat {example}.part* > {example}`. On Windows: "
-                   "`copy /b <file>.part1 + <file>.part2 <file>` in the Command Prompt. "
+        windows = (f"`copy /b <file>{first} + <file>{second} <file>` in the Command Prompt"
+                   if old else
+                   f"`copy /b <file>{first} + <file>{second} <file>` in the Command Prompt, or open "
+                   f"`<file>{first}` with 7-Zip, which extracts the `.img` from all the parts")
+        out.append(f"For example `cat {example}{glob} > {example}`. On Windows: {windows}. "
                    "`SHA256SUMS` lists the parts, not the joined files.")
         out.append("")
     out.append("Check a download with `sha256sum -c <file>.sha256`. The verify output of each image is attached as <file>.verify.txt.")
