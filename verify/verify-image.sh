@@ -23,8 +23,10 @@
 #            disk may be older than the installed U-Boot package (an update of
 #            the package does not write it, on a board either), the packages
 #            of reference/allowlist-upgraded and the changes of
-#            reference/keep-modified-upgraded are allowed, and a desktop
-#            image's snap seed may be that of the release it was made for.
+#            reference/keep-modified-upgraded are allowed, Roxora's tools
+#            (hwtool, the imager, the keyring, the wallpapers) may be newer than
+#            roxora-repo.conf's versions, and a desktop image's snap seed
+#            may be that of the release it was made for.
 #
 # A desktop image also needs the snap command on the host (package snapd),
 # to validate the seeded snaps.
@@ -868,14 +870,20 @@ else
 fi
 
 # Roxora's other packages, at the versions of roxora-repo.conf, from Roxora's
-# repository.
-# repo_pkg <package> <version>: installed at that version and offered there.
+# repository. An upgraded system has what the repository offers when the
+# upgrade ran, which may be newer than this commit's versions.
+# repo_pkg <package> <version>: installed at that version (or, upgraded, at
+# that version or a newer one) and offered there.
 tool_errors=()
+inst_version() { in_root dpkg-query -W -f '${Version}' "$1" 2> /dev/null; }
 repo_pkg() {
 	local inst
 	inst="$(in_root dpkg-query -W -f '${db:Status-Abbrev}${Version}' "$1" 2> /dev/null || true)"
-	if [[ "${inst}" != "ii $2" ]]; then
-		tool_errors+=("$1 $2 is not installed (dpkg: '${inst}')")
+	if [[ "${upgraded}" == yes && "${inst}" == "ii "* ]] && dpkg --compare-versions "${inst#ii }" ge "$2"; then
+		from_roxora "$1" "$(in_root apt-cache policy "$1")" ||
+			tool_errors+=("$1 ${inst#ii } is not the version in Roxora's repository")
+	elif [[ "${inst}" != "ii $2" ]]; then
+		tool_errors+=("$1 $2$([[ "${upgraded}" == yes ]] && echo " or newer") is not installed (dpkg: '${inst}')")
 	elif ! from_roxora "$1" "$(in_root apt-cache policy "$1")"; then
 		tool_errors+=("$1 $2 is not the version in Roxora's repository")
 	fi
@@ -903,7 +911,7 @@ elif [[ "${upgraded}" == no ]] || is_installed roxora-imager; then
 	repo_pkg roxora-imager "${IMAGER_VERSION}"
 	[[ -x "${R}/opt/roxora-imager/roxora-imager" ]] && grep -qs '^Exec=roxora-imager' "${R}/usr/share/applications/io.github.roxora_os.imager.desktop" ||
 		tool_errors+=("Roxora Imager has no program or desktop entry")
-	imager_words=", Roxora Imager ${IMAGER_VERSION} with its desktop entry"
+	imager_words=", Roxora Imager $(inst_version roxora-imager) with its desktop entry"
 fi
 repo_pkg roxora-wallpapers "${WALLPAPERS_VERSION}"
 for f in /usr/share/backgrounds/roxora/roxora-facet-light.png /usr/share/backgrounds/roxora/roxora-facet-dark.png \
@@ -911,7 +919,7 @@ for f in /usr/share/backgrounds/roxora/roxora-facet-light.png /usr/share/backgro
 	[[ -s "${R}${f}" ]] || tool_errors+=("${f} missing")
 done
 if [[ ${#tool_errors[@]} -eq 0 ]]; then
-	pass "tools: from Roxora's repository: roxora-archive-keyring ${KEYRING_VERSION}, hwtool ${HWTOOL_VERSION} (runs)${gtk_words}${imager_words}, roxora-wallpapers ${WALLPAPERS_VERSION}"
+	pass "tools: from Roxora's repository: roxora-archive-keyring $(inst_version roxora-archive-keyring), hwtool $(inst_version roxora-hwtool) (runs)${gtk_words}${imager_words}, roxora-wallpapers $(inst_version roxora-wallpapers)"
 else
 	fail "tools: ${#tool_errors[@]} problems with Roxora's packages"
 	printf '%s\n' "${tool_errors[@]}" | detail
