@@ -110,7 +110,8 @@ Armbian's build needs root (it uses sudo) or Docker. CI builds on GitHub's
     ./build.sh BOARD=radxa-rock-4d BRANCH=edge RELEASE=noble FLAVOR=gnome-minimal
 
 `build.sh` fetches armbian/build at the commit in [`armbian.ref`](armbian.ref)
-into `cache/`, adds the extension, and writes
+into `cache/`, adds the extension, builds the `edge` kernel from the Linux
+release in [`edge-kernel.ref`](edge-kernel.ref), and writes
 `output/roxora-<board>-<release>-<branch>-<version>.img.xz` and its `.sha256`
 file. `./build.sh --help` lists the options. Only combinations listed in
 `boards.conf` are accepted. A desktop image needs the `snap` command on the

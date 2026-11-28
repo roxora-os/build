@@ -23,11 +23,12 @@ want Armbian's tools, use Armbian's images.
 
 There are two, and the image's name says which: `edge` or `vendor`.
 
-- `edge` is Armbian's kernel built from mainline Linux (7.3.y at the
-  armbian/build commit in [`armbian.ref`](../armbian.ref)). Pick it unless
-  you need something below. Its drivers are the upstream ones, it follows
-  new kernel releases, and it is the kernel the hardware test has been run
-  with.
+- `edge` is Armbian's kernel built from mainline Linux: the stable release
+  in [`edge-kernel.ref`](../edge-kernel.ref) (7.3.4), with the patches of
+  the armbian/build commit in [`armbian.ref`](../armbian.ref). Pick it
+  unless you need something below. Its drivers are the upstream ones, it
+  follows new kernel releases, and it is the kernel the hardware test has
+  been run with.
 - `vendor` is Armbian's build of Rockchip's own kernel (Linux 6.1). Pick it
   for what only Rockchip's kernel has. Its configuration, at the pinned
   commit, builds in:

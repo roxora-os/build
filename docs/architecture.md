@@ -9,8 +9,15 @@ archive.
 
 - [`armbian.ref`](../armbian.ref) pins one commit of
   [armbian/build](https://github.com/armbian/build). Every image is built from
-  that commit; moving to a newer Armbian is a one-line change that goes
-  through CI like any other.
+  that commit; moving to a newer Armbian is a small change that goes
+  through CI like any other (see
+  [Moving to a newer Armbian](#moving-to-a-newer-armbian)).
+- [`edge-kernel.ref`](../edge-kernel.ref) pins the Linux stable release the
+  `edge` kernel is built from (`v7.3.4`). Without it, armbian/build takes
+  the head of Linux's stable branch (`linux-7.3.y`), which moves without
+  Roxora or Armbian changing anything; its kernel patches at the pinned
+  commit were made for one release, and a later release that takes some of
+  them in makes the build fail (see [The edge kernel](#the-edge-kernel)).
 - [`build.sh`](../build.sh) fetches armbian/build at that commit into
   `cache/armbian-build`, refuses to run if the checkout is at another commit
   or has local changes, copies [`userpatches/`](../userpatches) into it and
@@ -523,6 +530,70 @@ differs comes from Armbian:
   kernel has no panfrost, or has Arm's driver, or that carries a `libmali`.
 
 The UEFI image has both branches too, command line only for `vendor`.
+
+### The edge kernel
+
+armbian/build builds `edge` from Linux's stable tree. Which version is set
+by the family (`KERNEL_MAJOR_MINOR` for `edge` in
+`config/sources/families/include/rockchip64_common.inc`, 7.3 at
+`armbian.ref`), and the kernel patches are in
+`patch/kernel/archive/rockchip64-7.3`. Which release of that version is
+left to the stable branch, `linux-7.3.y`, unless a hook chooses one.
+Roxora's extension does, as armbian/build provides for locking a release
+(`mainline_kernel_decide_version` in `config/sources/mainline-kernel.conf.sh`):
+it builds the tag in [`edge-kernel.ref`](../edge-kernel.ref), and stops if
+that is not a release of the version armbian/build builds, or if the
+`edge` build ends up with another kernel ref. `build.sh` refuses `KERNELBRANCH` on its
+command line.
+
+The pinned release is one that the patches at `armbian.ref` apply to. The
+patches follow the stable branch: when a release takes in a fix Armbian
+carries as a patch, Armbian drops or rewrites the patch for it, and an older
+commit of armbian/build no longer builds the new release ("Reversed (or
+previously applied) patch detected" in the build log). Linux 7.3.5, for
+example, has two CAN fixes the patches at `armbian.ref` still carry, and
+7.3.6 has part of the HDMI 2.0 series; both make the build fail. 7.3.4 is
+the release the images of Roxora 2026.11.6 have.
+
+The kernel package keeps armbian/build's version (from its `VERSION` file),
+whatever the Linux release, so the pin changes nothing for the hardware
+repository: an installed board takes Armbian's published
+`linux-image-edge-rockchip64` once its version is higher than the image's,
+as before, and that kernel is whichever Linux release Armbian built it from
+(see [Where packages come from](#where-packages-come-from)).
+
+`.github/workflows/lint.yml` checks that `edge-kernel.ref` is a tag of the
+stable tree, of the version armbian/build builds for `edge` at
+`armbian.ref`, and shows a notice when a newer release of it is out. That
+the patches apply is shown by the image builds.
+
+Other sources armbian/build takes from a branch at `armbian.ref`, not
+pinned by Roxora: the `vendor` kernel (`rk-6.1-rkr7.2` of
+armbian/linux-rockchip), Rockchip's U-Boot for the CM5-IO's `vendor`
+images (`next-dev-v2024.10` of radxa/u-boot), the DDR and BL31 blobs
+(`master` of armbian/rkbin) and the firmware package (`master` of
+armbian/firmware). They can move the same way; the vendor kernel and that
+U-Boot have patches at `armbian.ref` that a later commit can break.
+Mainline U-Boot (`v2026.04` for the ROCK 4D, `v2026.10` for the CM5-IO)
+and the ROCK 4D's Trusted Firmware-A (`v2.14.0`) come from tags.
+
+### Moving to a newer Armbian
+
+1. Pick an armbian/build commit and set it in `armbian.ref`.
+2. Read the Linux version it builds for `edge` (`KERNEL_MAJOR_MINOR` above)
+   and find the stable release its patches are for: the commits to
+   `patch/kernel/archive/rockchip64-<version>` say it ("rewrite patches
+   against 7.3.6", "drop upstreamed ..."). Set that tag in
+   `edge-kernel.ref`. Without such a commit, take the newest release that is
+   older than the armbian/build commit.
+3. Review what armbian/build changed in what Roxora uses: the extension
+   hooks and functions in `roxora.sh`, the family and board files, the
+   board support package files (each new one needs a line in
+   [bsp-classification.md](bsp-classification.md)), the GRUB extension
+   for UEFI images, and `config/distributions` and the package lists.
+4. Run the Build workflow on every row, and the Upgrade and Release upgrade
+   workflows. A patch that does not apply fails the kernel build; the
+   failing patches are listed at the end of the build log.
 
 ## Desktop flavors
 
