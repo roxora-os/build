@@ -30,6 +30,31 @@ source "${ROXORA_DIR}/hardware-repo.conf"
 # shellcheck source=userpatches/roxora/roxora-repo.conf
 source "${ROXORA_DIR}/roxora-repo.conf"
 
+# The edge kernel is built from one Linux stable release, edge-kernel.ref
+# (build.sh passes it as ROXORA_EDGE_KERNEL), not from the head of Linux's
+# stable branch, which moves on its own: the kernel patches of armbian/build
+# at armbian.ref were made for one release and stop applying when a later one
+# takes them in. armbian/build lets a hook here lock the release
+# (config/sources/mainline-kernel.conf.sh); its own default, the stable
+# branch, runs at 900.
+function mainline_kernel_decide_version__600_roxora_edge_kernel() {
+	[[ "${BRANCH}" == edge ]] || return 0
+	[[ "${ROXORA_EDGE_KERNEL:-}" =~ ^v([0-9]+\.[0-9]+)\.[0-9]+$ ]] ||
+		exit_with_error "Roxora: no edge kernel release (edge-kernel.ref); build with build.sh"
+	[[ "${BASH_REMATCH[1]}" == "${KERNEL_MAJOR_MINOR}" ]] ||
+		exit_with_error "Roxora: edge-kernel.ref names ${ROXORA_EDGE_KERNEL}, but armbian/build at armbian.ref builds Linux ${KERNEL_MAJOR_MINOR} for edge; set the ${KERNEL_MAJOR_MINOR} release its patches are for"
+	declare -g KERNELBRANCH="tag:${ROXORA_EDGE_KERNEL}"
+	display_alert "Roxora" "edge kernel from Linux ${ROXORA_EDGE_KERNEL} (edge-kernel.ref)" "info"
+}
+
+# The hook above runs only when nothing else chose the kernel source; an edge
+# build that ends up with another one stops here.
+function extension_finish_config__roxora_edge_kernel() {
+	[[ "${BRANCH}" == edge ]] || return 0
+	[[ "${KERNELBRANCH}" == "tag:${ROXORA_EDGE_KERNEL:-}" ]] ||
+		exit_with_error "Roxora: the edge kernel is '${KERNELBRANCH}', not tag:${ROXORA_EDGE_KERNEL:-} from edge-kernel.ref"
+}
+
 # A column of releases.conf for the image's Ubuntu release (2 VERSION,
 # 3 PREVIOUS, 4 ARMBIAN).
 function roxora_release_field() {

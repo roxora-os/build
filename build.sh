@@ -10,7 +10,8 @@
 #
 # Clones armbian/build at the commit in armbian.ref into cache/armbian-build
 # (once), copies userpatches/ into it, and runs its compile.sh with the roxora
-# extension enabled. Any other KEY=VALUE arguments are passed to compile.sh.
+# extension enabled. The edge kernel is built from the Linux release in
+# edge-kernel.ref. Any other KEY=VALUE arguments are passed to compile.sh.
 #
 # The finished image is written to
 # output/roxora-<board>-<release>-<branch>-<version>.img.xz with a .sha256 file;
@@ -52,6 +53,7 @@ for arg in "$@"; do
 		FLAVOR=*) FLAVOR="${arg#*=}" ;;
 		VERSION=*) VERSION="${arg#*=}" ;;
 		ENABLE_EXTENSIONS=* | EXT=*) extensions="${extensions},${arg#*=}" ;;
+		ROXORA_EDGE_KERNEL=* | KERNELBRANCH=*) die "${arg%%=*} is fixed by Roxora (the edge kernel's Linux release is in edge-kernel.ref)" ;;
 		BUILD_MINIMAL=* | BUILD_DESKTOP=*) die "${arg%%=*} is fixed by Roxora (a desktop image is FLAVOR=gnome-minimal or FLAVOR=gnome)" ;;
 		*=*) passthrough+=("${arg}") ;;
 		*) die "unknown argument '${arg}' (try --help)" ;;
@@ -80,6 +82,10 @@ fi
 
 ref="$(tr -d '[:space:]' < "${ROOT}/armbian.ref")"
 [[ "${ref}" =~ ^[0-9a-f]{40}$ ]] || die "armbian.ref does not hold a full commit SHA"
+# The Linux stable release of the edge kernel: the one the kernel patches of
+# armbian/build at armbian.ref apply to (docs/architecture.md).
+edge_kernel="$(tr -d '[:space:]' < "${ROOT}/edge-kernel.ref")"
+[[ "${edge_kernel}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "edge-kernel.ref does not hold a Linux stable release tag (vX.Y.Z)"
 
 # Get armbian/build at the pinned commit, or check the one we already have.
 if [[ ! -d "${CHECKOUT}/.git" ]]; then
@@ -163,6 +169,7 @@ trap 'rm -f "${stamp}"' EXIT
 		BOARD="${BOARD}" BRANCH="${BRANCH}" RELEASE="${RELEASE}" \
 		BUILD_MINIMAL=yes BUILD_DESKTOP=no KERNEL_CONFIGURE=no \
 		ENABLE_EXTENSIONS="${extensions}" ROXORA_VERSION="${VERSION}" \
+		ROXORA_EDGE_KERNEL="${edge_kernel}" \
 		ROXORA_FLAVOR="${FLAVOR}" COMPRESS_OUTPUTIMAGE=sha,xz EXPERT=yes \
 		"${flavor_args[@]}" \
 		"${passthrough[@]}"
