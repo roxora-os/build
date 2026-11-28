@@ -88,11 +88,17 @@ jobs:
           name="roxora-${BOARD}-${RELEASE}-edge${SUFFIX}-${FROM#v}"
           echo "OLD=${name}" >> "$GITHUB_ENV"
           gh release download "${FROM}" --repo roxora-os/build --dir old \
-            --pattern "${name}.img.xz" --pattern "${name}.img.xz.part*" --pattern "${name}.img.xz.sha256"
+            --pattern "${name}.img.xz" --pattern "${name}.img.xz.[0-9][0-9][0-9]" \
+            --pattern "${name}.img.xz.part*" --pattern "${name}.img.xz.sha256"
           cd old
           if [[ ! -f "${name}.img.xz" ]]; then
-            cat "${name}.img.xz.part"* > "${name}.img.xz"
-            rm "${name}.img.xz.part"*
+            # Parts are <file>.001, ...; up to 2026.11.6 <file>.part1, ...
+            shopt -s nullglob
+            parts=("${name}.img.xz".[0-9][0-9][0-9])
+            [[ ${#parts[@]} -gt 0 ]] || parts=("${name}.img.xz".part[1-9])
+            [[ ${#parts[@]} -gt 0 ]] || { echo "no ${name}.img.xz and no parts of it"; exit 1; }
+            cat "${parts[@]}" > "${name}.img.xz"
+            rm "${parts[@]}"
           fi
           sha256sum -c "${name}.img.xz.sha256"
           cd ..
