@@ -22,6 +22,17 @@ jobs:
           shellcheck --version
           shfmt --version
       - name: shellcheck
-        run: shellcheck -x build.sh verify/*.sh userpatches/extensions/*.sh userpatches/config/boards/*.conf userpatches/roxora/uefi/*.inc userpatches/roxora/packages/*.sh
+        run: shellcheck -x build.sh verify/*.sh userpatches/extensions/*.sh userpatches/config/boards/*.conf userpatches/roxora/uefi/*.inc userpatches/roxora/packages/*.sh .github/scripts/*.sh
       - name: shfmt
-        run: shfmt -d -ci -sr build.sh verify/*.sh userpatches/extensions/*.sh userpatches/config/boards/*.conf userpatches/roxora/uefi/*.inc userpatches/roxora/packages/*.sh
+        run: shfmt -d -ci -sr build.sh verify/*.sh userpatches/extensions/*.sh userpatches/config/boards/*.conf userpatches/roxora/uefi/*.inc userpatches/roxora/packages/*.sh .github/scripts/*.sh
+
+  edge-kernel:
+    # edge-kernel.ref is a Linux stable release, of the version armbian/build
+    # at armbian.ref builds for edge (docs/architecture.md).
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: edge-kernel.ref and armbian.ref
+        run: .github/scripts/check-edge-kernel.sh
