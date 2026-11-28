@@ -81,7 +81,7 @@ For every image:
 | File | Content |
 | --- | --- |
 | `roxora-...img.xz` | The image, when it is smaller than 1900 MiB. |
-| `roxora-...img.xz.part1`, `.part2`, ... | The image in parts, when it is larger (see [Images in parts](#images-in-parts)); the whole file is then not in the release. |
+| `roxora-...img.xz.001`, `.002`, ... | The image in parts (`.part1`, `.part2`, ... up to 2026.11.6), when it is larger (see [Images in parts](#images-in-parts)); the whole file is then not in the release. |
 | `roxora-...img.xz.sha256` | `sha256sum` output for the image file, one line. For an image in parts it is that of the joined file. |
 | `roxora-...verify.txt` | The output of `verify/verify-image.sh` for that image. |
 | `roxora-...-spi.img` | Only for boards that boot from SPI NOR (the ROCK 4D): the U-Boot SPI image from the same build as the disk image. It is written to the SPI flash, not to a card. UEFI images never have one. Each flavor of a board's image has its own copy, from its own build of the same U-Boot. |
@@ -106,12 +106,16 @@ GitHub refuses a release file of 2 GiB (2147483648 bytes) or more. An image
 whose `.img.xz` is larger than 1900 MiB (1992294400 bytes) is therefore
 published in parts, from 2026.11.4 on; so far those are the desktop images.
 
-- The parts are `<file>.part1`, `<file>.part2` and so on, where `<file>` is
-  the image file name. Each is 1900 MiB except the last, which holds the
-  rest. There are at most nine, so `<file>.part*` sorts in order.
+- The parts are `<file>.001`, `<file>.002` and so on, three digits counting
+  from 1, where `<file>` is the image file name. Each is 1900 MiB except
+  the last, which holds the rest. There are at most nine.
+- Releases up to 2026.11.6 name them `<file>.part1`, `<file>.part2` and so
+  on instead; nothing else differs. Those releases keep their names.
 - The parts are the bytes of the `.img.xz` cut in order, nothing added.
-  Joined in order they are the file: `cat <file>.part* > <file>`, then
-  `sha256sum -c <file>.sha256`.
+  Joined in order they are the file: `cat <file>.0* > <file>` (for
+  releases up to 2026.11.6, `cat <file>.part* > <file>`), then
+  `sha256sum -c <file>.sha256`. 7-Zip opens `<file>.001` as the joined
+  file and extracts the `.img` from it.
 - The whole `.img.xz` is not attached to the release. `<file>.sha256` is,
   and names the joined file.
 - In the catalog such an image has `parts` and no `url` (below).
@@ -148,6 +152,12 @@ which no earlier release had, so no entry that existed before lost its
 `url`. A consumer written before then that requires `url` skips such an
 image instead of offering a link that does not exist; that is the reason
 the field is left out and not pointed at a file the release does not hold.
+
+The names of the parts (`images[].parts[].file`) changed after 2026.11.6,
+from `<file>.part1` to `<file>.001`, also without a new schema number: the
+field means the same, and the URLs follow the names. A consumer takes both
+from the catalog and does not build them. Roxora Imager 0.1.10 and earlier
+check for the old names and leave an image with the new ones out.
 
     {
       "schema": 1,
@@ -205,7 +215,7 @@ the field is left out and not pointed at a file the release does not hold.
 | `images[].size` | integer | Size of the `.img.xz` in bytes; for an image in parts, of the joined file. |
 | `images[].sha256` | string | SHA-256 of the `.img.xz`, lower-case hex; for an image in parts, of the joined file. |
 | `images[].parts` | array, optional | Present only for an image published in parts ([Images in parts](#images-in-parts)), from 2026.11.4 on: the parts in the order to join them, two or more. `file`, `size` and `sha256` of the image describe the result. |
-| `images[].parts[].file` | string | Part file name, `<file>.part<n>` with `n` counting from 1. |
+| `images[].parts[].file` | string | Part file name: `<file>.<nnn>`, `nnn` counting from `001`; `<file>.part<n>`, `n` counting from 1, in releases up to 2026.11.6. A consumer takes the names and URLs from the catalog. |
 | `images[].parts[].url` | string | Download URL of the part. |
 | `images[].parts[].size` | integer | Size of the part in bytes. The sizes add up to `images[].size`. |
 | `images[].parts[].sha256` | string | SHA-256 of the part, lower-case hex. |

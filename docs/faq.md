@@ -279,6 +279,15 @@ makes snapd set it up again, with the fonts:
 
 Then restart Firefox.
 
+## Why does a desktop image come in several files?
+
+GitHub takes no release file of 2 GiB or more, and a desktop image is
+larger, so a release has it in parts: `<file>.img.xz.001`,
+`<file>.img.xz.002` (`.part1`, `.part2` in releases up to 2026.11.6).
+Roxora Imager downloads and joins them itself. By hand, `cat` joins them on
+Linux and macOS; on Windows, 7-Zip opens the `.001` file and extracts the
+image. See [Desktop images come in parts](install.md#desktop-images-come-in-parts).
+
 ## Is Roxora affiliated with Ubuntu, Armbian or Rockchip?
 
 No. Roxora is based on Ubuntu and Armbian. It is not affiliated with or
