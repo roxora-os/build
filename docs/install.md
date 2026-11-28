@@ -89,6 +89,43 @@ that built it. With the GitHub CLI:
 This works for an image joined from its parts too: the images are attested
 whole before they are split, and each part has an attestation of its own.
 
+### Signed checksums
+
+From release 2026.11.5 on, the `SHA256SUMS` of each release is also
+published on Roxora's apt site with a signature by the Roxora apt key, the
+key that signs the apt repository (`Roxora apt <oss@gahingwoo.com>`,
+fingerprint `0735 3CCF AF21 7254 18E3 CE47 98FC 2BE6 A9A8 952D`). With it,
+the downloads can be checked without trusting the site they came from.
+https://roxora-os.github.io/apt/checksums/index.txt lists the releases that
+have one.
+
+1. Download `SHA256SUMS` and its signature for the release (here
+   v2026.11.6) into the directory with the downloaded files:
+
+       curl -fsSLO https://roxora-os.github.io/apt/checksums/v2026.11.6/SHA256SUMS
+       curl -fsSLO https://roxora-os.github.io/apt/checksums/v2026.11.6/SHA256SUMS.asc
+
+2. Check the signature. On a Roxora system the key is installed already
+   (package `roxora-archive-keyring`):
+
+       gpgv --keyring /usr/share/keyrings/roxora-archive-keyring.gpg SHA256SUMS.asc SHA256SUMS
+
+   Anywhere else, download the key first and check that `gpg --show-keys`
+   prints the fingerprint above:
+
+       curl -fsSLO https://roxora-os.github.io/apt/roxora-archive-keyring.gpg
+       gpg --show-keys roxora-archive-keyring.gpg
+       gpgv --keyring ./roxora-archive-keyring.gpg SHA256SUMS.asc SHA256SUMS
+
+   It must say `Good signature from "Roxora apt <oss@gahingwoo.com>"`.
+
+3. Check the downloaded files:
+
+       sha256sum -c --ignore-missing SHA256SUMS
+
+   Each file you downloaded must say `OK`; `--ignore-missing` skips the
+   files of the release you did not download.
+
 ## 2. Radxa ROCK 4D: bootloader into SPI NOR flash
 
 The ROCK 4D starts from SPI NOR flash, UFS or USB, never directly from an SD
@@ -243,8 +280,11 @@ Ethernet gets its address by DHCP, and Wi-Fi is set up from the system menu
 Hardware Tool (the GTK app of `hwtool`) is in the application list, and the
 `hwtool` command works as on the command line image. Roxora Imager is
 there too, for writing Roxora images to USB drives and to SD cards in a USB
-reader; it does not offer the board's own SD card slot, eMMC or NVMe (to
-move the system to eMMC or NVMe, use `hwtool boot migrate`). It is updated
+reader. With Show internal disks turned on in its Destination step, it also
+offers the board's own SD card slot, eMMC and NVMe drive when nothing on
+them is mounted or in use; it never offers the disk the system runs from.
+To move the running system to eMMC or NVMe instead, use
+`hwtool boot migrate`. It is updated
 with the system's other packages (see [Updates](#5-updates)). The
 wallpaper is Roxora's Facet; the other Roxora wallpapers and Ubuntu's are
 in Settings, Appearance.
