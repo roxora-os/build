@@ -274,14 +274,14 @@ function post_family_tweaks__fake_hwclock_load_fix() {
 
 # The TaishanPi 3M board file installs Rockchip's camera 3A server
 # (camera-engine-rkaiq-rk3576) from the Armbian repository on the vendor
-# kernel. The pin leaves apt no candidate for it there, so the install would
-# stop the build. The board file is sourced before this extension, so this
-# definition replaces its hook.
+# kernel. Like charsiu, it is not in the image: the pin gives it priority 500
+# so that "apt install" finds it and keeps it updated. The board file is
+# sourced before this extension, so this definition replaces its hook.
 if [[ "${BOARD}" == lckfb-taishanpi-3m ]]; then
 	declare -F post_customize_image__lckfb_taishanpi_3m_camera > /dev/null ||
 		roxora_missing_overrides+=(post_customize_image__lckfb_taishanpi_3m_camera)
 	function post_customize_image__lckfb_taishanpi_3m_camera() {
-		display_alert "Roxora" "not installing the camera packages of the Armbian repository" "info"
+		display_alert "Roxora" "not installing camera-engine-rkaiq-rk3576 (apt install finds it)" "info"
 	}
 fi
 

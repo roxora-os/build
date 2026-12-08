@@ -2,7 +2,8 @@
 #
 # The hardware repository (origin "@ORIGIN@") stays enabled so that kernel,
 # kernel headers, device tree, U-Boot and firmware updates keep arriving.
-# Everything else it publishes, apart from charsiu below, is pinned to -1:
+# Everything else it publishes, apart from charsiu and the camera engine
+# below, is pinned to -1:
 # apt never installs or upgrades it from there, and Ubuntu's archive provides
 # the rest of the system.
 # See https://github.com/roxora-os/build/blob/main/docs/architecture.md
@@ -18,6 +19,14 @@ Pin-Priority: 500
 # is published only there. It is not installed in the image; this lets
 # "apt install charsiu" find it and keeps it updated.
 Package: charsiu
+Pin: release o=@ORIGIN@
+Pin-Priority: 500
+
+# camera-engine-rkaiq-rk3576, Rockchip's camera 3A server for the RK3576 ISP
+# on the vendor kernel, is published only there too. It is not installed in
+# the image; this lets "apt install camera-engine-rkaiq-rk3576" find it and
+# keeps it updated.
+Package: camera-engine-rkaiq-rk3576
 Pin: release o=@ORIGIN@
 Pin-Priority: 500
 

@@ -120,7 +120,8 @@ source "${LISTS}/roxora-repo.conf"
 roxora_lists="$(sed -e 's|^[a-z]*://||' -e 's|/*$||' -e 's|/|_|g' <<< "${ROXORA_REPO_URI}")"
 
 # Packages the hardware repository may provide: those of every record in the
-# pin file with priority 500 (the hardware layer, and charsiu).
+# pin file with priority 500 (the hardware layer, charsiu and the camera
+# engine).
 mapfile -t hw_patterns < <(awk '
 	/^Package:/ { pk = ""; for (i = 2; i <= NF; i++) pk = pk " " $i }
 	/^Pin-Priority:/ && $2 == 500 { n = split(pk, a, " "); for (i = 1; i <= n; i++) print a[i] }

@@ -179,7 +179,7 @@ Pass:
   26.04), never from `apt.armbian.com`;
 - every package that `full-upgrade` takes from `apt.armbian.com` is one of
   `linux-image-*`, `linux-dtb-*`, `linux-headers-*`, `linux-u-boot-*`,
-  `armbian-firmware*` (or `charsiu`); everything else comes from the Ubuntu archive;
+  `armbian-firmware*` (or `charsiu`, `camera-engine-rkaiq-rk3576`); everything else comes from the Ubuntu archive;
 - the upgrade finishes without errors.
 
 Images carry kernel packages with a version such as `26.11.0-trunk`, lower

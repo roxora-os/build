@@ -145,7 +145,9 @@ it is part of the image, not of the cloud-init seed. See cloud-init's
   include that repository, so these arrive with `sudo apt update && sudo apt
   full-upgrade`.
 - Nothing else is installed or upgraded from Armbian's repository, except
-  charsiu if you install it (see the NPU answer above). It is pinned (see [architecture.md](architecture.md#where-packages-come-from)).
+  charsiu (see the NPU answer above) and `camera-engine-rkaiq-rk3576`, the
+  camera 3A server for MIPI cameras on the vendor kernel, if you install
+  them. It is pinned (see [architecture.md](architecture.md#where-packages-come-from)).
 - A hardware package that Armbian's repository does not carry for a board
   stays at the version in the image.
 - The ROCK 4D Wi-Fi driver (AIC8800) is downloaded from Radxa's GitHub

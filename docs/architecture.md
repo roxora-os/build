@@ -131,6 +131,10 @@ installed as `/etc/apt/preferences.d/roxora-hardware.pref`:
     Pin: release o=Armbian
     Pin-Priority: 500
 
+    Package: camera-engine-rkaiq-rk3576
+    Pin: release o=Armbian
+    Pin-Priority: 500
+
     Package: *
     Pin: release o=Armbian
     Pin-Priority: -1
@@ -139,7 +143,10 @@ For each package apt uses the first record that matches it. The hardware
 packages get priority 500, the normal priority, so apt installs and upgrades
 them from Armbian. So does charsiu, an LLM runtime for the RK3576 NPU on the
 mainline `rocket` driver that only Armbian's repository publishes; it is not
-in the image, but `sudo apt install charsiu` finds it. Every other package in
+in the image, but `sudo apt install charsiu` finds it. The same goes for
+`camera-engine-rkaiq-rk3576`, Rockchip's camera 3A server for the RK3576
+ISP on the vendor kernel, which gives MIPI cameras automatic exposure and
+white balance. Every other package in
 the Armbian repository gets -1, so apt never installs or upgrades it from
 there.
 
