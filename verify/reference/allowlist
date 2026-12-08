@@ -146,3 +146,9 @@ libndp0                          dependency of network-manager
 libteamdctl0                     dependency of network-manager
 libbluetooth3                    dependency of network-manager
 network-manager-tui              nmtui on command line images (26.10: split out of network-manager, which only recommends it; roxora-cli depends on it there)
+
+# Ubuntu updates after the reference manifests were taken. The manifests are
+# those of Ubuntu's release images; a stable update can bring in a package
+# the release image does not have.
+libllvm22                        26.04 updates: Mesa 26.2.4 (mesa-libgallium, mesa-vulkan-drivers 26.2.4-1ubuntu1~26.04.1) is built against LLVM 22; the 26.04.1 images have libllvm21
+libz3-4                          dependency of libllvm22
