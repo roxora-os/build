@@ -151,7 +151,11 @@ if [[ -n "${release_debs}" ]]; then
 	mkdir -p "${mnt}/tmp/roxora-upgrade-test"
 	cp "${release_debs}"/*.deb "${mnt}/tmp/roxora-upgrade-test/"
 	(cd "${mnt}/tmp/roxora-upgrade-test" && apt-ftparchive packages . > Packages && apt-ftparchive release . > Release)
-	echo 'deb [trusted=yes] file:/tmp/roxora-upgrade-test ./' > "${mnt}/etc/apt/sources.list.d/zz-roxora-upgrade-test.list"
+	# Between two releases this commit's packages have the version Roxora's
+	# repository already publishes. For one version in two sources apt
+	# downloads from the source it reads first, whatever the pins say, so
+	# this file sorts before roxora.sources.
+	echo 'deb [trusted=yes] file:/tmp/roxora-upgrade-test ./' > "${mnt}/etc/apt/sources.list.d/00-roxora-upgrade-test.list"
 fi
 
 in_chroot() {
@@ -184,7 +188,7 @@ grep -h ' conffile \| status half' "${mnt}/var/log/dpkg.log" | tail -20 || true
 # own files, and with the apt lists of its own sources only.
 rm -f "${mnt}/usr/sbin/policy-rc.d" "${mnt}/etc/apt/apt.conf.d/00roxora-upgrade-test"
 if [[ -n "${release_debs}" ]]; then
-	rm -rf "${mnt}/tmp/roxora-upgrade-test" "${mnt}/etc/apt/sources.list.d/zz-roxora-upgrade-test.list"
+	rm -rf "${mnt}/tmp/roxora-upgrade-test" "${mnt}/etc/apt/sources.list.d/00-roxora-upgrade-test.list"
 	rm -f "${mnt}"/var/lib/apt/lists/_tmp_roxora-upgrade-test_*
 fi
 in_chroot apt-get clean

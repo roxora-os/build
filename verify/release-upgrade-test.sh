@@ -168,8 +168,11 @@ if [[ -n "${release_debs}" ]]; then
 	server=$!
 	sleep 2
 	curl -fsS "${test_uri}/dists/${to}/Release" > /dev/null
+	# Read before roxora.sources: for one version in two sources apt
+	# downloads from the first it reads, and between two releases this
+	# commit's packages have the version Roxora's repository publishes.
 	printf '%s\n' 'Types: deb' "URIs: ${test_uri}" "Suites: ${from}" 'Components: main' 'Trusted: yes' \
-		> "${mnt}/etc/apt/sources.list.d/zz-roxora-release-test.sources"
+		> "${mnt}/etc/apt/sources.list.d/00-roxora-release-test.sources"
 	printf '%s\n' '[ThirdPartyMirrors]' "roxora-release-test = ${test_uri}" \
 		> "${mnt}/etc/update-manager/release-upgrades.d/zz-roxora-release-test.cfg"
 fi
@@ -239,7 +242,7 @@ grep -q '^0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded' "${work
 }
 cp -a "${mnt}/var/log/dist-upgrade" "${logs}/" 2> /dev/null || true
 
-rm -f "${mnt}/etc/apt/sources.list.d/zz-roxora-release-test.sources" \
+rm -f "${mnt}/etc/apt/sources.list.d/00-roxora-release-test.sources" \
 	"${mnt}/etc/update-manager/release-upgrades.d/zz-roxora-release-test.cfg" "${mnt}"/var/lib/apt/lists/127.0.0.1:8765_*
 rm -f "${mnt}/usr/sbin/policy-rc.d" "${mnt}/etc/apt/apt.conf.d/00roxora-upgrade-test" "${mnt}/etc/resolv.conf" "${mnt}"/etc/ssh/ssh_host_*
 in_chroot apt-get clean || true
