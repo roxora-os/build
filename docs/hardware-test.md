@@ -467,7 +467,7 @@ still installed):
     cd / && sudo umount /mnt
 
 (`<edge version>` is in the names of the files in `/mnt/boot`, for example
-`7.3.4-edge-rockchip64`; `<time>` is the newest directory in
+`7.3.8-edge-rockchip64`; `<time>` is the newest directory in
 `/mnt/var/backups/hwtool`.) Record what happened and stop D3 there.
 
 If it boots, `uname -r` ends in `-vendor-rk35xx`. Then go back, this time

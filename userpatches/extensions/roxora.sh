@@ -238,16 +238,24 @@ function post_family_tweaks_bsp__roxora_hardware_only() {
 	}
 }
 
-# armbian/build enables its armbian-config extension for every build
-# (lib/functions/configuration/main-config.sh). It adds a second apt source,
-# github.armbian.com/configng, whose origin is not "Armbian" and so escapes the
-# pin, and installs armbian-config from it. armbian-config is distro layer.
-# ENABLE_EXTENSIONS are sourced after that extension, so these definitions
-# replace its two hooks and nothing is added or installed. If armbian/build
+# armbian/build enables some extensions for every build
+# (lib/functions/configuration/main-config.sh) whose hooks Roxora replaces:
+# - armbian-config adds a second apt source, github.armbian.com/configng,
+#   whose origin is not "Armbian" and so escapes the pin, and installs
+#   armbian-config from it. armbian-config is distro layer.
+# - armbian-firstrun-gui installs Armbian's first-run wizard from the
+#   Armbian repository. Distro layer; the pin already leaves it without a
+#   candidate, and cloud-init does the first-boot setup.
+# - fake-hwclock-load-fix replaces Ubuntu's fake-hwclock 0.14build1 (26.04)
+#   with a copy it patches and builds itself. The image keeps Ubuntu's
+#   package, and its fix comes from Ubuntu.
+# ENABLE_EXTENSIONS are sourced after those extensions, so these definitions
+# replace their hooks and nothing is added or installed. If armbian/build
 # renames them, these definitions would replace nothing, so record now whether
 # the originals exist; extension_prepare_config__roxora stops the build if not.
 roxora_missing_overrides=()
-for roxora_fn in custom_apt_repo__add_armbian-github-repo post_armbian_repo_customize_image__install_armbian-config; do
+for roxora_fn in custom_apt_repo__add_armbian-github-repo post_armbian_repo_customize_image__install_armbian-config \
+	post_armbian_repo_customize_image__install_armbian_firstrun_gui post_family_tweaks__fake_hwclock_load_fix; do
 	declare -F "${roxora_fn}" > /dev/null || roxora_missing_overrides+=("${roxora_fn}")
 done
 unset roxora_fn
@@ -256,6 +264,12 @@ function custom_apt_repo__add_armbian-github-repo() {
 }
 function post_armbian_repo_customize_image__install_armbian-config() {
 	display_alert "Roxora" "not installing armbian-config" "info"
+}
+function post_armbian_repo_customize_image__install_armbian_firstrun_gui() {
+	display_alert "Roxora" "not installing armbian-firstrun-gui" "info"
+}
+function post_family_tweaks__fake_hwclock_load_fix() {
+	display_alert "Roxora" "keeping Ubuntu's fake-hwclock" "info"
 }
 
 # --- Ubuntu releases that armbian/build does not define ----------------------

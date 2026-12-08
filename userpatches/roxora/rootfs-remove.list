@@ -58,3 +58,7 @@
 /usr/share/images/grub/wallpaper.png
 /usr/share/desktop-base/grub_background.sh
 /boot/grub/fonts/armbian-hidpi.pf2
+# UEFI images: Armbian's grub.d scripts, the menu shown when os-prober
+# finds another system and the loading messages hidden with "quiet"
+/etc/grub.d/31_armbian-other-os
+/etc/grub.d/99_armbian-quiet-loading

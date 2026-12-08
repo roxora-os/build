@@ -13,7 +13,7 @@ archive.
   through CI like any other (see
   [Moving to a newer Armbian](#moving-to-a-newer-armbian)).
 - [`edge-kernel.ref`](../edge-kernel.ref) pins the Linux stable release the
-  `edge` kernel is built from (`v7.3.4`). Without it, armbian/build takes
+  `edge` kernel is built from (`v7.3.8`). Without it, armbian/build takes
   the head of Linux's stable branch (`linux-7.3.y`), which moves without
   Roxora or Armbian changing anything; its kernel patches at the pinned
   commit were made for one release, and a later release that takes some of
@@ -553,7 +553,9 @@ commit of armbian/build no longer builds the new release ("Reversed (or
 previously applied) patch detected" in the build log). Linux 7.3.5, for
 example, has two CAN fixes the patches at `armbian.ref` still carry, and
 7.3.6 has part of the HDMI 2.0 series; both make the build fail. 7.3.4 is
-the release the images of Roxora 2026.11.6 have.
+the release the images of Roxora 2026.11.6 have. The armbian/build commit
+of December 2026 rewrote its patches against 7.3.8 ("rockchip64-7.3:
+rewrite patches against 7.3.8"), which is the release pinned now.
 
 The kernel package keeps armbian/build's version (from its `VERSION` file),
 whatever the Linux release, so the pin changes nothing for the hardware

@@ -15,7 +15,7 @@ The lists the build actually uses are in
 checks every image against the same lists.
 
 Source: armbian/build at the commit in [`armbian.ref`](../armbian.ref)
-(3b7191306d36, 2026-11-10), and images of both boards built from it without
+(90f66c9d3da8, 2026-12-08), and images of both boards built from it without
 Roxora's changes.
 
 ## Board support package
@@ -77,6 +77,11 @@ keeps Armbian's name and is never upgraded from Armbian's repository (see
 | `/usr/bin/armbian-install`, `/usr/lib/nand-sata-install`, `/usr/lib/armbian-install/exclude.txt` | Install to eMMC or NVMe; now only a shim that runs `armbian-config` | distro | `armbian-config` is not installed, so the shim cannot work |
 | `/usr/lib/armbian/armbian-common` | Shell library of the removed scripts | distro | Nothing kept uses it |
 | `/usr/share/armbian/armbian-user-icon.png`, `/usr/share/pixmaps/armbian-logo*` (5 files), `/usr/share/initramfs-tools/conf-hooks.d/armbian-plymouth` | Branding | distro | Branding |
+| `/etc/dialogrc`, `/etc/newt/palette.armbian`, `/etc/profile.d/armbian-newt-colors.sh`, `/etc/sudoers.d/armbian-newt-colors` | Armbian's colours for `dialog` and `whiptail` (and so debconf's dialogs), kept under `sudo` | distro | Look and feel; Ubuntu's colours stay |
+| `/etc/profile.d/armbian-fastfetch.sh`, `/usr/share/armbian/fastfetch/` | `fastfetch` with the Armbian penguin as its logo | distro | Branding |
+| `/lib/systemd/system/armbian-console-loglevel.service`, `/usr/lib/armbian/armbian-console-loglevel` | Sets the console log level from `loglevel=` after `systemd-sysctl` | distro | Changes Ubuntu's `kernel.printk`; the boot script's `loglevel=` is used as Ubuntu would |
+| `/lib/systemd/system/bluetooth.service.d/10-armbian-confdir-mode.conf`, `/lib/systemd/system/cron.service.d/10-armbian-extra-opts.conf` | Drop-ins that silence a log message of bluez's and cron's units | distro | Changes stock units |
+| `/usr/lib/armbian/armbian-autologin-agetty` | Console autologin helper for the first-login wizard | distro | No autologin (`CONSOLE_AUTOLOGIN=no`) and no wizard |
 | `/etc/armbian-distribution-status`, `/etc/armbian.txt` | Release support table and build information for the login message and `armbian-config` | distro | Read only by removed tools. `armbian.txt` is written into the package after the extension runs, so it is deleted from the root filesystem instead |
 
 ### Maintainer scripts
@@ -94,7 +99,8 @@ keeps Armbian's name and is never upgraded from Armbian's repository (see
 | postinst: link `/etc/motd` to `/var/run/motd`, delete Ubuntu's `00-header` and `10-help-text` | distro | remove | Message of the day |
 | postinst: move `.dpkg-dist` defaults into place | distro | remove | Files of removed services |
 | postinst: create groups `audio video plugdev input dialout netdev bluetooth render users games i2c gpio spi docker`, set `EXTRA_GROUPS` in `/etc/adduser.conf` | mixed | keep `i2c gpio spi` only | The udev rules of the kernel use these three groups; adding every new user to many groups changes Ubuntu's defaults |
-| postinst: enable `armbian-hardware-monitor`, `armbian-hardware-optimize`, `armbian-zram-config`, `armbian-led-state` | mixed | keep `armbian-led-state` only | Others are removed |
+| postinst: enable `armbian-hardware-monitor`, `armbian-hardware-optimize`, `armbian-zram-config`, `armbian-led-state`, `armbian-console-loglevel` | mixed | keep `armbian-led-state` only | Others are removed |
+| postinst: `update-alternatives` makes `/etc/newt/palette.armbian` the `newt-palette`, above Ubuntu's; postrm removes it | distro | remove | Look and feel |
 | postrm: disable the services above | mixed | keep `armbian-led-state` only | |
 | Package `Depends: fping` | distro | kept as a dependency | Installing the package requires it; nothing in Roxora runs it |
 
@@ -144,7 +150,7 @@ creates are removed (`rootfs-remove.list`).
 | `/etc/default/rng-tools` line added (`distro-agnostic.sh`) | distro | removed (rng-tools is not installed) |
 | `/etc/securetty` with the serial console (`distro-agnostic.sh`) | distro | removed; Ubuntu's PAM setup does not read it |
 | `/boot/boot.bmp` Armbian logo (`distro-agnostic.sh`) | distro | removed; the boot script does not show it |
-| serial getty enabled on `ttyS0` at 1500000 baud (`distro-agnostic.sh`) | hardware | kept |
+| serial getty on `ttyS0` at 1500000 baud, started by `/etc/udev/rules.d/99-armbian-serial-getty.rules` when the port exists (`distro-agnostic.sh`) | hardware | kept |
 | hostname set to the board name (`distro-agnostic.sh`) | hardware | kept |
 | `systemd-firstboot.service` masked | hardware | kept: it would prompt on the serial console at first boot; cloud-init does the first-boot setup |
 | `/etc/apt/sources.list.d/armbian.sources` with `main noble-utils noble-desktop` | hardware | kept, pinned; the repository is set in `userpatches/roxora/hardware-repo.conf` (see architecture.md) |
@@ -152,12 +158,15 @@ creates are removed (`rootfs-remove.list`).
 | netplan `10-dhcp-all-interfaces.yaml`, `00-armbian.network.readme`, `networkd.conf.d/mac-duid.conf`, wait-online `--any` and `apt-daily-upgrade` drop-ins (net-systemd-networkd extension) | distro | removed; cloud-init writes the network configuration from the image's seed (DHCP on wired Ethernet), as on Ubuntu's server images; on the desktop flavors NetworkManager runs the network instead (architecture.md, Desktop flavors) |
 | `systemctl enable systemd-networkd.service` (net-systemd-networkd extension), which also enables `systemd-networkd-wait-online.service` | distro | kept on command line images, where cloud-init's configuration is rendered for systemd-networkd; disabled again on the desktop flavors, where it manages no link and wait-online would hold each boot for two minutes. Ubuntu's systemd package enables neither |
 | `armbian-config.sources` (armbian-config extension) | distro | not created |
+| `armbian-firstrun-gui`, Armbian's first-run wizard, installed from the Armbian repository (armbian-firstrun-gui extension) | distro | not installed (the extension's hook is replaced); cloud-init does the first-boot setup |
+| `fake-hwclock` 0.14build1 replaced by a copy patched and built at image build time, `0.14ubuntu0~armbian1` (fake-hwclock-load-fix extension, 26.04) | distro | not done (the extension's hook is replaced); Ubuntu's package stays |
 | Ubuntu archive keys copied into the root filesystem from the `ubuntu-keyring` package armbian/build keeps for mmdebstrap (`fetch_distro_keyring`, version 2023.11.28) | distro | the files Ubuntu's own `ubuntu-keyring` ships are its; on 26.10, whose `ubuntu-keyring` no longer ships `/etc/apt/trusted.gpg.d/ubuntu-keyring-2012-cdimage.gpg`, that file is left over and removed |
 | `chown` and `chmod u+s` on `/usr/lib/dbus-1.0/dbus-daemon-launch-helper` (`distro-agnostic.sh`) | none | on 26.10, which has dbus-broker and no dbus-daemon, an empty stand-in is there for these two commands and removed right after |
 | ROCK 4D: AIC8800 Wi-Fi and Bluetooth driver built with DKMS, firmware from Radxa's releases (radxa-aic8800 extension) | hardware | kept |
 | ROCK 4D: `update-alternatives` makes `gcc-14` the default `gcc` (radxa-aic8800 extension, for the DKMS build of the Wi-Fi driver) | hardware | kept; it changes the default compiler on the ROCK 4D image only |
 | UEFI images: `/etc/default/grub.d/98-armbian.cfg` with Armbian's name in the GRUB menu and the EFI directory, its wallpaper, fonts, menu timeout and `splash` arguments (grub extension) | distro | replaced by Roxora's `/etc/default/grub.d/90-roxora.cfg`: console arguments and menu only, Ubuntu's `/etc/default/grub` for the rest |
 | UEFI images: `/usr/share/images/grub/wallpaper.png`, `/boot/grub/fonts/armbian-hidpi.pf2`, `/usr/share/desktop-base/grub_background.sh` (grub extension) | distro | removed |
+| UEFI images: `/etc/grub.d/31_armbian-other-os` (shows a hidden menu when os-prober finds another system) and `/etc/grub.d/99_armbian-quiet-loading` (hides GRUB's loading messages with `quiet`) (grub extension) | distro | removed; Ubuntu's `grub.d` scripts only |
 | UEFI images: `efivar`, `busybox` and `cloud-initramfs-growroot` installed (grub extension) | distro | not installed; cloud-init grows the root partition |
 | UEFI images: files with `uboot` in their name removed from the BSP package, and the initramfs `99-uboot` hook (grub extension) | hardware | kept: there is no U-Boot to wrap the initramfs for |
 | UEFI images: `grub-install --removable --no-nvram` and `update-grub` at build time, GPT with an EFI system partition (grub extension) | hardware | kept; the boot method of these images |

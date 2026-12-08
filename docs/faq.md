@@ -24,7 +24,7 @@ want Armbian's tools, use Armbian's images.
 There are two, and the image's name says which: `edge` or `vendor`.
 
 - `edge` is Armbian's kernel built from mainline Linux: the stable release
-  in [`edge-kernel.ref`](../edge-kernel.ref) (7.3.4), with the patches of
+  in [`edge-kernel.ref`](../edge-kernel.ref) (7.3.8), with the patches of
   the armbian/build commit in [`armbian.ref`](../armbian.ref). Pick it
   unless you need something below. Its drivers are the upstream ones, it
   follows new kernel releases, and it is the kernel the hardware test has

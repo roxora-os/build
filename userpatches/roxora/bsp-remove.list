@@ -29,6 +29,7 @@
 
 # login scripts and shell aliases
 /etc/profile.d/armbian-activate-profile-sync-daemon.sh
+/etc/profile.d/armbian-fastfetch.sh
 /etc/profile.d/armbian-check-first-login-reboot.sh
 /etc/profile.d/armbian-check-first-login.sh
 /etc/profile.d/armbian-lang.sh
@@ -50,6 +51,12 @@
 /etc/update-motd.d/98-armbian-autoreboot-warn
 /etc/update-motd.d/99-blank
 
+# Armbian colours for dialog and whiptail (newt), kept under sudo
+/etc/dialogrc
+/etc/newt/palette.armbian
+/etc/profile.d/armbian-newt-colors.sh
+/etc/sudoers.d/armbian-newt-colors
+
 # X11 defaults; no X server in minimal images
 /etc/X11/xorg.conf.d/01-armbian-defaults.conf
 
@@ -64,12 +71,15 @@
 /lib/systemd/system/armbian-ramlog.service
 /lib/systemd/system/armbian-resize-filesystem.service
 /lib/systemd/system/armbian-zram-config.service
+/lib/systemd/system/armbian-console-loglevel.service
 
 # systemd drop-ins changing stock units
 /lib/systemd/system/getty@tty1.service.d/10-noclear.conf
 /lib/systemd/system/serial-getty@.service.d/10-term.conf
 /lib/systemd/system/systemd-journald.service.d/override.conf
 /lib/systemd/system/systemd-modules-load.service.d/10-timeout.conf
+/lib/systemd/system/bluetooth.service.d/10-armbian-confdir-mode.conf
+/lib/systemd/system/cron.service.d/10-armbian-extra-opts.conf
 
 # tools: debug upload, monitor, upgrade, installer shim (needs armbian-config), dd backup
 /usr/bin/armbian-debug
@@ -82,6 +92,8 @@
 
 # scripts behind the removed services and tools
 /usr/lib/armbian/armbian-allwinner-battery
+/usr/lib/armbian/armbian-autologin-agetty
+/usr/lib/armbian/armbian-console-loglevel
 /usr/lib/armbian/armbian-audio-config
 /usr/lib/armbian/armbian-check-battery-shutdown
 /usr/lib/armbian/armbian-common
@@ -107,6 +119,7 @@
 /usr/lib/tmpfiles.d/armbian-hibernation.conf
 
 # branding
+/usr/share/armbian/fastfetch
 /usr/share/armbian/armbian-user-icon.png
 /usr/share/initramfs-tools/conf-hooks.d/armbian-plymouth
 /usr/share/pixmaps/armbian-logo-text-dark.png
