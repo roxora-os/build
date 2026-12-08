@@ -48,6 +48,7 @@ fping             BSP Depends (kept so the BSP package installs; nothing in Roxo
 # the image (Armbian's radxa-aic8800 extension). The driver packages come
 # from Radxa's GitHub releases, the toolchain from the Ubuntu archive.
 i2c-tools                        TaishanPi 3M board file: i2ctransfer, which its screen detection uses to find the attached MIPI screen
+libi2c0                          dependency of i2c-tools
 bluez                            TaishanPi 3M board file: hciattach, which loads the AP6256 Bluetooth firmware on the vendor kernel
 alsa-ucm-conf                    TaishanPi 3M board file: ALSA's use case profiles, which the board's ES8388 profiles extend
 
