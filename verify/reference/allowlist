@@ -9,6 +9,8 @@ armbian-bsp-cli-radxa-rock-4d-edge  board support package, filtered to its hardw
 armbian-bsp-cli-armsom-cm5-io-edge  board support package, filtered to its hardware parts (docs/bsp-classification.md); built with the image
 armbian-bsp-cli-radxa-rock-4d-vendor  board support package for the vendor kernel, filtered to its hardware parts (docs/bsp-classification.md); built with the image
 armbian-bsp-cli-armsom-cm5-io-vendor  board support package for the vendor kernel, filtered to its hardware parts (docs/bsp-classification.md); built with the image
+armbian-bsp-cli-lckfb-taishanpi-3m-edge  board support package, filtered to its hardware parts (docs/bsp-classification.md); built with the image
+armbian-bsp-cli-lckfb-taishanpi-3m-vendor  board support package for the vendor kernel, filtered to its hardware parts (docs/bsp-classification.md); built with the image
 armbian-bsp-cli-generic-rk3576-uefi-edge-grub  board support package of the RK3576 UEFI image (Armbian adds -grub on GRUB images), filtered to its hardware parts (docs/bsp-classification.md); built with the image
 armbian-bsp-cli-generic-rk3576-uefi-vendor-grub  board support package of the RK3576 UEFI image with the vendor kernel (Armbian adds -grub on GRUB images), filtered to its hardware parts (docs/bsp-classification.md); built with the image
 
@@ -45,6 +47,10 @@ fping             BSP Depends (kept so the BSP package installs; nothing in Roxo
 # ROCK 4D: the on-board AIC8800 Wi-Fi/Bluetooth driver is built with DKMS in
 # the image (Armbian's radxa-aic8800 extension). The driver packages come
 # from Radxa's GitHub releases, the toolchain from the Ubuntu archive.
+i2c-tools                        TaishanPi 3M board file: i2ctransfer, which its screen detection uses to find the attached MIPI screen
+bluez                            TaishanPi 3M board file: hciattach, which loads the AP6256 Bluetooth firmware on the vendor kernel
+alsa-ucm-conf                    TaishanPi 3M board file: ALSA's use case profiles, which the board's ES8388 profiles extend
+
 aic8800-firmware                 ROCK 4D Wi-Fi/Bluetooth firmware (Radxa)
 aic8800-usb-dkms                 ROCK 4D Wi-Fi/Bluetooth driver source, built with DKMS (Radxa)
 dkms                             builds the ROCK 4D Wi-Fi driver

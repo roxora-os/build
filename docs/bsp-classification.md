@@ -22,9 +22,11 @@ Roxora's changes.
 
 The package is `armbian-bsp-cli-<board>-<branch>` (for example
 `armbian-bsp-cli-radxa-rock-4d-edge`), plus a transitional
-`armbian-bsp-cli-<board>` that only depends on it. For both supported boards
-its files are `packages/bsp/common` from armbian/build plus a few generated
-files; the two packages are identical apart from their names. Roxora builds
+`armbian-bsp-cli-<board>` that only depends on it. For the ROCK 4D and the
+CM5-IO its files are `packages/bsp/common` from armbian/build plus a few
+generated files; the packages are identical apart from their names. The
+TaishanPi 3M's package also has the board's own files (see
+[TaishanPi 3M](#taishanpi-3m)). Roxora builds
 the package with the distro-layer files removed, so they are never installed,
 and with maintainer scripts that keep only the boot-related steps. The package
 keeps Armbian's name and is never upgraded from Armbian's repository (see
@@ -104,6 +106,21 @@ keeps Armbian's name and is never upgraded from Armbian's repository (see
 | postrm: disable the services above | mixed | keep `armbian-led-state` only | |
 | Package `Depends: fping` | distro | kept as a dependency | Installing the package requires it; nothing in Roxora runs it |
 
+### TaishanPi 3M
+
+The board file (`config/boards/lckfb-taishanpi-3m.csc`) copies
+`packages/bsp/lckfb-tspi-3m` into the package, and on the vendor kernel
+adds a Bluetooth service. All of it drives the board's hardware.
+
+| Path | What it does | Layer | Reason |
+| --- | --- | --- | --- |
+| `/usr/lib/systemd/system/lckfb-tspi-3m-screen.service`, `/usr/libexec/lckfb-tspi-3m-screen`, `/etc/default/lckfb-tspi-3m-screen` | At boot, finds which official MIPI screen is attached (its touch controller on I2C0) and sets the matching `dsi-*` overlay in `armbianEnv.txt`, rebooting once when it changes; nothing on a UEFI boot | hardware | Display bring-up; the overlays are the boot method's |
+| `/usr/share/alsa/ucm2/Rockchip/lckfb-tspi-3m-es8388*/HiFi.conf`, `/usr/share/alsa/ucm2/conf.d/rockchip-es8388/rockchip-es8388.conf`, `/usr/share/alsa/ucm2/conf.d/simple-card/simple-card.conf` | ALSA use case profiles of the ES8388 codec, one per kernel (the drivers differ); no file of Ubuntu's `alsa-ucm-conf` has these paths | hardware | Without them the headphone output and the microphone stay muted |
+| `/etc/wireplumber/wireplumber.conf.d/51-lckfb-tspi-3m-audio.conf` | Names the board's sound devices and makes the ES8388 the default output and input | hardware | WirePlumber would otherwise call every card "Built-in Audio" and prefer USB-C DP |
+| `/usr/lib/udev/rules.d/90-lckfb-tspi-3m-modem-voice.rules`, `/usr/lib/systemd/system/lckfb-tspi-3m-modem-voice@.service`, `/usr/libexec/lckfb-tspi-3m-modem-voice` | Quectel EC20 4G module: turns on its USB audio function and selects it for calls once the module is registered | hardware | Call audio of the module in the board's mini-PCIe slot |
+| `/usr/lib/systemd/user/lckfb-tspi-3m-call-audio.service`, `/usr/libexec/lckfb-tspi-3m-call-audio` | During a call reported by ModemManager, connects the module's audio to the default speaker and microphone with `pw-loopback` | hardware | Call audio; runs only where PipeWire runs (the desktop flavors) |
+| `/lib/systemd/system/tspi3m-bluetooth.service`, `/usr/libexec/lckfb-tspi-3m-bluetooth` (vendor kernel) | Loads the AP6256 Bluetooth firmware over ttyS6 with `hciattach`, again each time the rfkill switch comes back on | hardware | The vendor kernel has no serdev driver for the chip; edge uses the device tree node instead |
+
 ## Other Armbian packages in a minimal noble image
 
 | Package | What it is | Layer | Action | Reason |
@@ -162,6 +179,11 @@ creates are removed (`rootfs-remove.list`).
 | `fake-hwclock` 0.14build1 replaced by a copy patched and built at image build time, `0.14ubuntu0~armbian1` (fake-hwclock-load-fix extension, 26.04) | distro | not done (the extension's hook is replaced); Ubuntu's package stays |
 | Ubuntu archive keys copied into the root filesystem from the `ubuntu-keyring` package armbian/build keeps for mmdebstrap (`fetch_distro_keyring`, version 2023.11.28) | distro | the files Ubuntu's own `ubuntu-keyring` ships are its; on 26.10, whose `ubuntu-keyring` no longer ships `/etc/apt/trusted.gpg.d/ubuntu-keyring-2012-cdimage.gpg`, that file is left over and removed |
 | `chown` and `chmod u+s` on `/usr/lib/dbus-1.0/dbus-daemon-launch-helper` (`distro-agnostic.sh`) | none | on 26.10, which has dbus-broker and no dbus-daemon, an empty stand-in is there for these two commands and removed right after |
+| TaishanPi 3M: `PACKAGE_LIST_BOARD` installs `i2c-tools`, `modemmanager`, `alsa-ucm-conf` and `bluez` from Ubuntu's archive (board file) | hardware | kept: the board's files above use them (screen detection, the 4G module, the codec profiles, Bluetooth on the vendor kernel) |
+| TaishanPi 3M: `lckfb-tspi-3m-screen.service` enabled, `lckfb-tspi-3m-call-audio.service` enabled for every user, `tspi3m-bluetooth.service` enabled on the vendor kernel (board file) | hardware | kept |
+| TaishanPi 3M: `ec20-4g` in the default overlays on the vendor kernel, powering the mini-PCIe slot for the 4G module (board file) | hardware | kept |
+| TaishanPi 3M: `camera-engine-rkaiq-rk3576` (Rockchip's camera 3A server) installed from the Armbian repository on the vendor kernel (board file) | hardware | not installed: the pin keeps that package of the Armbian repository from apt, so the hook is replaced. The board file installs it for the picture quality of the MIPI cameras; whether it belongs in the pin's hardware patterns is an open question |
+| TaishanPi 3M: a CJK font, GNOME Calls, Chatty and GNOME Snapshot on desktop images, and a Phosh setting (board file) | distro | not installed: the hooks act only on Armbian's own desktop images (`BUILD_DESKTOP=yes`); Roxora's desktop flavors are Ubuntu's, which has CJK fonts |
 | ROCK 4D: AIC8800 Wi-Fi and Bluetooth driver built with DKMS, firmware from Radxa's releases (radxa-aic8800 extension) | hardware | kept |
 | ROCK 4D: `update-alternatives` makes `gcc-14` the default `gcc` (radxa-aic8800 extension, for the DKMS build of the Wi-Fi driver) | hardware | kept; it changes the default compiler on the ROCK 4D image only |
 | UEFI images: `/etc/default/grub.d/98-armbian.cfg` with Armbian's name in the GRUB menu and the EFI directory, its wallpaper, fonts, menu timeout and `splash` arguments (grub extension) | distro | replaced by Roxora's `/etc/default/grub.d/90-roxora.cfg`: console arguments and menu only, Ubuntu's `/etc/default/grub` for the rest |

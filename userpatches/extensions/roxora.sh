@@ -272,6 +272,19 @@ function post_family_tweaks__fake_hwclock_load_fix() {
 	display_alert "Roxora" "keeping Ubuntu's fake-hwclock" "info"
 }
 
+# The TaishanPi 3M board file installs Rockchip's camera 3A server
+# (camera-engine-rkaiq-rk3576) from the Armbian repository on the vendor
+# kernel. The pin leaves apt no candidate for it there, so the install would
+# stop the build. The board file is sourced before this extension, so this
+# definition replaces its hook.
+if [[ "${BOARD}" == lckfb-taishanpi-3m ]]; then
+	declare -F post_customize_image__lckfb_taishanpi_3m_camera > /dev/null ||
+		roxora_missing_overrides+=(post_customize_image__lckfb_taishanpi_3m_camera)
+	function post_customize_image__lckfb_taishanpi_3m_camera() {
+		display_alert "Roxora" "not installing the camera packages of the Armbian repository" "info"
+	}
+fi
+
 # --- Ubuntu releases that armbian/build does not define ----------------------
 #
 # For a release whose ARMBIAN column in releases.conf names another release
