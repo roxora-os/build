@@ -100,10 +100,10 @@ https://roxora-os.github.io/apt/checksums/index.txt lists the releases that
 have one.
 
 1. Download `SHA256SUMS` and its signature for the release (here
-   v2026.12.0) into the directory with the downloaded files:
+   v2026.12.1) into the directory with the downloaded files:
 
-       curl -fsSLO https://roxora-os.github.io/apt/checksums/v2026.12.0/SHA256SUMS
-       curl -fsSLO https://roxora-os.github.io/apt/checksums/v2026.12.0/SHA256SUMS.asc
+       curl -fsSLO https://roxora-os.github.io/apt/checksums/v2026.12.1/SHA256SUMS
+       curl -fsSLO https://roxora-os.github.io/apt/checksums/v2026.12.1/SHA256SUMS.asc
 
 2. Check the signature. On a Roxora system the key is installed already
    (package `roxora-archive-keyring`):
