@@ -109,7 +109,7 @@ text() { sed -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/\r/\n/g' "${log}" | tr -cd '
 started=""
 for ((t = 0; t < timeout; t++)); do
 	kill -0 "${pid}" 2> /dev/null || break
-	if [[ -z "${started}" ]] && text | grep -q 'EFI stub: Booting Linux Kernel'; then
+	if [[ -z "${started}" ]] && text | grep 'EFI stub: Booting Linux Kernel' > /dev/null; then
 		started="${t}"
 	fi
 	[[ -n "${started}" ]] && ((t - started >= 60)) && break
@@ -121,7 +121,7 @@ pid=""
 
 declare -i ok=0
 check() {
-	if text | grep -q -- "$2"; then
+	if text | grep -- "$2" > /dev/null; then
 		echo "seen      $1"
 	else
 		echo "not seen  $1"
