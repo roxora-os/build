@@ -74,6 +74,7 @@ cleanup() {
 	done
 	sleep 1
 	[[ -n "${server:-}" ]] && kill "${server}" 2> /dev/null
+	[[ -n "${lsblk_wrapper:-}" ]] && rm -f "${lsblk_wrapper}"
 	for m in run dev/pts dev sys/fs/cgroup sys proc boot/efi ""; do
 		mountpoint -q "${mnt}/${m}" && umount -l "${mnt}/${m}"
 	done
@@ -195,13 +196,67 @@ report() {
 	in_chroot apt-get -s autoremove 2>&1 | grep -E '^Remv |upgraded,' || true
 }
 
+# Ubuntu's upgrader from 26.04 on (release-upgrader 26.10.16, LP: #2170211)
+# refuses a GRUB system whose /boot is not an ext file system on a disk, or
+# on a partition of a GPT or MBR table, as lsblk reports them. Here the
+# image is a loop device: lsblk calls it "loop", and with no udev database
+# in the chroot it shows no file system or partition table. A board has a
+# disk there (an NVMe drive, eMMC or SD card). For the commands, a
+# /usr/local/sbin/lsblk, first in sudo's secure_path, calls the real one and
+# changes only this: the image's loop device is a "disk", and an empty
+# FSTYPE or PTTYPE of it or its partitions is read from the image with
+# blkid. The upgrader's check then runs on the image's own file system and
+# partition table. The wrapper is removed after the commands.
+lsblk_wrapper=""
+if [[ "${from}" == resolute && -e "${mnt}/boot/grub/grub.cfg" ]]; then
+	lsblk_wrapper="${mnt}/usr/local/sbin/lsblk"
+	mkdir -p "${mnt}/usr/local/sbin"
+	cat > "${lsblk_wrapper}" << EOF
+#!/usr/bin/python3
+# verify/release-upgrade-test.sh: the test image's loop device as a disk.
+import json, subprocess, sys
+LOOP = "${loop}"
+r = subprocess.run(["/usr/bin/lsblk", *sys.argv[1:]], capture_output=True, text=True)
+sys.stderr.write(r.stderr)
+if r.returncode != 0 or "--json" not in sys.argv:
+    sys.stdout.write(r.stdout)
+    sys.exit(r.returncode)
+def probe(path, key):
+    out = subprocess.run(["blkid", "-p", "-o", "export", path], capture_output=True, text=True).stdout
+    return dict(l.split("=", 1) for l in out.splitlines() if "=" in l).get(key)
+def fix(nodes):
+    for n in nodes:
+        p = n.get("path") or ""
+        if p == LOOP or p.startswith(LOOP + "p"):
+            if n.get("type") == "loop":
+                n["type"] = "disk"
+            if "fstype" in n and n["fstype"] is None:
+                n["fstype"] = probe(p, "TYPE")
+            if "pttype" in n and n["pttype"] is None:
+                n["pttype"] = probe(p, "PTTYPE" if p == LOOP else "PART_ENTRY_SCHEME")
+        fix(n.get("children") or [])
+d = json.loads(r.stdout)
+fix(d.get("blockdevices") or [])
+json.dump(d, sys.stdout, indent=2)
+print()
+EOF
+	chmod 0755 "${lsblk_wrapper}"
+fi
+
 declare -i status=0
 {
 	echo "== before"
 	report
+	if [[ -n "${lsblk_wrapper}" ]]; then
+		echo "== /boot as the upgrader reads it: the real lsblk, then the wrapper"
+		in_chroot findmnt --output SOURCE,FSTYPE,MAJ:MIN --target /boot || true
+		in_chroot /usr/bin/lsblk --output MAJ:MIN,PATH,TYPE,FSTYPE,PTTYPE "${loop}" || true
+		in_chroot /usr/local/sbin/lsblk --json --tree --output MAJ:MIN,PATH,TYPE,FSTYPE,PTTYPE "${loop}" || true
+	fi
 	echo "== the commands of docs/install.md"
 	printf '%s\n' "${steps}"
 	in_chroot bash -euxo pipefail -c "${steps}" && echo "== the commands exited with 0" || echo "== the commands failed"
+	[[ -z "${lsblk_wrapper}" ]] || rm -f "${lsblk_wrapper}"
 	echo "== after"
 	report
 	echo "== a second update and full-upgrade"
