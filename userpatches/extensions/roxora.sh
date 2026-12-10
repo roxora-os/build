@@ -553,6 +553,20 @@ function post_repo_customize_image__roxora_restore_ubuntu() {
 	# Files Armbian created outside any package.
 	roxora_remove_listed "${SDCARD}" rootfs-remove.list
 
+	# fetch_distro_keyring copies every file of the newest ubuntu-keyring
+	# (Armbian's latest-ubuntu-keyring.deb, from Ubuntu's development
+	# release) into the rootfs, and the release then installs its own
+	# ubuntu-keyring over it. A keyring that only the newer package has
+	# (ubuntu-cdimage-keyring.gpg, December 2026) is left belonging to no
+	# package. Remove every Ubuntu keyring no installed package owns.
+	declare keyring
+	for keyring in "${SDCARD}"/usr/share/keyrings/ubuntu-* "${SDCARD}"/etc/apt/trusted.gpg.d/ubuntu-*; do
+		[[ -e "${keyring}" || -L "${keyring}" ]] || continue
+		chroot_sdcard_with_stdout dpkg-query -S "${keyring#"${SDCARD}"}" > /dev/null 2>&1 && continue
+		display_alert "Roxora" "removing ${keyring#"${SDCARD}"}, which no package owns (fetch_distro_keyring)" "info"
+		rm -f "${keyring}"
+	done
+
 	# Stock Ubuntu ships apt's archive cache directories; Armbian's cleanup
 	# removes them.
 	roxora_apt_cache_dirs
