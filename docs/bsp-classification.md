@@ -22,8 +22,8 @@ Roxora's changes.
 
 The package is `armbian-bsp-cli-<board>-<branch>` (for example
 `armbian-bsp-cli-radxa-rock-4d-edge`), plus a transitional
-`armbian-bsp-cli-<board>` that only depends on it. For the ROCK 4D and the
-CM5-IO its files are `packages/bsp/common` from armbian/build plus a few
+`armbian-bsp-cli-<board>` that only depends on it. For the ROCK 4D, the
+CM5-IO and the TaishanPi 1M its files are `packages/bsp/common` from armbian/build plus a few
 generated files; the packages are identical apart from their names. The
 TaishanPi 3M's package also has the board's own files (see
 [TaishanPi 3M](#taishanpi-3m)). Roxora builds

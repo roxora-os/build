@@ -522,8 +522,8 @@ differs comes from Armbian:
 - The kernel packages are `linux-image-vendor-rk35xx` and
   `linux-dtb-vendor-rk35xx`, updated from Armbian's repository like the
   edge ones.
-- U-Boot. The ROCK 4D and the TaishanPi 3M use mainline U-Boot with either
-  kernel. The CM5-IO with the vendor kernel uses Rockchip's U-Boot, which
+- U-Boot. The ROCK 4D and the TaishanPi 3M and 1M use mainline U-Boot with
+  either kernel. The CM5-IO with the vendor kernel uses Rockchip's U-Boot, which
   the image carries as two files, `idbloader.img` at 32 KiB and
   `u-boot.itb` at 8 MiB, where the mainline build is one
   `u-boot-rockchip.bin`. `verify-image.sh` compares
@@ -585,7 +585,7 @@ images (`next-dev-v2024.10` of radxa/u-boot), the DDR and BL31 blobs
 armbian/firmware). They can move the same way; the vendor kernel and that
 U-Boot have patches at `armbian.ref` that a later commit can break.
 Mainline U-Boot (`v2026.04` for the ROCK 4D, `v2026.10` for the CM5-IO and
-the TaishanPi 3M)
+the TaishanPi 3M, `v2025.04` for the TaishanPi 1M)
 and the ROCK 4D's Trusted Firmware-A (`v2.14.0`) come from tags.
 
 ### Moving to a newer Armbian

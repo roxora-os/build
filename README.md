@@ -79,6 +79,12 @@ From [`boards.conf`](boards.conf):
 | JLCLab TaishanPi 3M | RK3576 | 24.04 (noble) | vendor | cli, gnome-minimal, gnome | ci-only |
 | JLCLab TaishanPi 3M | RK3576 | 26.04 (resolute) | vendor | cli, gnome-minimal, gnome | ci-only |
 | JLCLab TaishanPi 3M | RK3576 | 26.10 (stonking) | vendor | cli, gnome-minimal, gnome | ci-only |
+| JLCLab TaishanPi 1M | RK3566 | 24.04 (noble) | edge | cli | ci-only |
+| JLCLab TaishanPi 1M | RK3566 | 26.04 (resolute) | edge | cli | ci-only |
+| JLCLab TaishanPi 1M | RK3566 | 26.10 (stonking) | edge | cli | ci-only |
+| JLCLab TaishanPi 1M | RK3566 | 24.04 (noble) | vendor | cli | ci-only |
+| JLCLab TaishanPi 1M | RK3566 | 26.04 (resolute) | vendor | cli | ci-only |
+| JLCLab TaishanPi 1M | RK3566 | 26.10 (stonking) | vendor | cli | ci-only |
 | RK3576 boards with UEFI firmware (`generic-rk3576-uefi`) | RK3576 | 24.04 (noble) | edge | cli, gnome-minimal, gnome | ci-only |
 | RK3576 boards with UEFI firmware (`generic-rk3576-uefi`) | RK3576 | 26.04 (resolute) | edge | cli, gnome-minimal, gnome | ci-only |
 | RK3576 boards with UEFI firmware (`generic-rk3576-uefi`) | RK3576 | 26.10 (stonking) | edge | cli, gnome-minimal, gnome | ci-only |

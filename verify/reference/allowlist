@@ -11,6 +11,8 @@ armbian-bsp-cli-radxa-rock-4d-vendor  board support package for the vendor kerne
 armbian-bsp-cli-armsom-cm5-io-vendor  board support package for the vendor kernel, filtered to its hardware parts (docs/bsp-classification.md); built with the image
 armbian-bsp-cli-lckfb-taishanpi-3m-edge  board support package, filtered to its hardware parts (docs/bsp-classification.md); built with the image
 armbian-bsp-cli-lckfb-taishanpi-3m-vendor  board support package for the vendor kernel, filtered to its hardware parts (docs/bsp-classification.md); built with the image
+armbian-bsp-cli-lckfb-taishanpi-edge  board support package, filtered to its hardware parts (docs/bsp-classification.md); built with the image
+armbian-bsp-cli-lckfb-taishanpi-vendor  board support package for the vendor kernel, filtered to its hardware parts (docs/bsp-classification.md); built with the image
 armbian-bsp-cli-generic-rk3576-uefi-edge-grub  board support package of the RK3576 UEFI image (Armbian adds -grub on GRUB images), filtered to its hardware parts (docs/bsp-classification.md); built with the image
 armbian-bsp-cli-generic-rk3576-uefi-vendor-grub  board support package of the RK3576 UEFI image with the vendor kernel (Armbian adds -grub on GRUB images), filtered to its hardware parts (docs/bsp-classification.md); built with the image
 
